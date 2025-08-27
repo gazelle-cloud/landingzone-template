@@ -5,7 +5,7 @@ on:
     branches-ignore:
       - main
     paths:
-        - '/building-blocks/**'
+        - 'building-blocks/**'
         - '.github/workflows/template-hello-world.yml'
         - '.github/workflows/platform-hello-world.yml'
 
@@ -13,7 +13,7 @@ on:
     types:
       - closed
     paths:
-      - '/building-blocks/**'
+      - 'building-blocks/**'
 
   workflow_dispatch:
     inputs:
