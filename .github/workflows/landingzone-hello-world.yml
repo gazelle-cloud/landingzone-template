@@ -1,0 +1,49 @@
+name: landingzone - Hello World
+
+on:
+  push:
+    branches-ignore:
+      - main
+    paths:
+        - '/building-blocks/**'
+        - '.github/workflows/template-hello-world.yml'
+        - '.github/workflows/platform-hello-world.yml'
+
+  pull_request_target:
+    types:
+      - closed
+    paths:
+      - '/building-blocks/**'
+
+  workflow_dispatch:
+    inputs:
+      landingZoneEnvironment:
+        description: 'Landing Zone Environment'
+        required: true
+        default: 'test'
+        type: choice
+        options:
+          - 'test'
+          - 'prod'
+
+permissions:
+  id-token: write
+  contents: read
+  packages: write
+
+jobs:
+  test:
+    if: (github.event_name == 'workflow_dispatch' && github.event.inputs.landingZoneEnvironment == 'test') ||  
+        github.ref != 'refs/heads/main'       
+    uses: ./.github/workflows/template-hello-world.yml
+    with:
+      landingZoneEnvironment:  ${{ github.event.inputs.landingZoneEnvironment || 'test' }}
+    secrets: inherit
+
+  prod:
+    if: (github.event_name == 'workflow_dispatch' && github.event.inputs.landingZoneEnvironment == 'prod') ||
+        github.event.pull_request.merged == true    
+    uses: ./.github/workflows/template-hello-world.yml
+    with:
+      landingZoneEnvironment: ${{ github.event.inputs.landingZoneEnvironment || 'prod' }}
+    secrets: inherit
