@@ -37,7 +37,7 @@ jobs:
     uses: ./.github/workflows/template-data.yml
     with:
       landingZoneEnvironment:  ${{ github.event.inputs.landingZoneEnvironment || 'test' }}
-      PRIVATE_RUNNERS_NAME: 'oases-intgr-test'
+      PRIVATE_RUNNERS_NAME: 'oases-HeyAzure-test'
       PUBLIC_RUNNERS_NAME: ${{ vars.RUNNER_IMAGE_VERSION }}
     secrets: inherit
 
@@ -47,6 +47,6 @@ jobs:
     uses: ./.github/workflows/template-data.yml
     with:
       landingZoneEnvironment: ${{ github.event.inputs.landingZoneEnvironment || 'prod' }}
-      PRIVATE_RUNNERS_NAME: 'oases-intgr-prod'
+      PRIVATE_RUNNERS_NAME: 'oases-HeyAzure-prod'
       PUBLIC_RUNNERS_NAME: ${{ vars.RUNNER_IMAGE_VERSION }}
     secrets: inherit

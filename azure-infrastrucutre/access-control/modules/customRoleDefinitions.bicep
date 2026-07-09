@@ -6,7 +6,7 @@ param actions array
 param dataActions array
 
 resource customRole 'Microsoft.Authorization/roleDefinitions@2022-04-01' = {
-  name: guid(roleName, environment)
+  name: guid(roleName, subscription().id)
   properties: {
     roleName: '${roleName} - ${environment}'
     assignableScopes: [
@@ -15,7 +15,9 @@ resource customRole 'Microsoft.Authorization/roleDefinitions@2022-04-01' = {
     permissions: [
       {
         actions: actions
+        notActions: []
         dataActions: dataActions
+        notDataActions: []
       }
     ]
   }
