@@ -1,24 +1,24 @@
-name: landingzone - Hello World
+name: app - data
 
 on:
   push:
     branches-ignore:
       - main
     paths:
-        - 'building-blocks/**'
-        - '.github/workflows/template-hello-world.yml'
-        - '.github/workflows/platform-hello-world.yml'
+        - 'azure-infrastrucutre/data/**'
+        - '.github/workflows/template-data.yml'
+        - '.github/workflows/app-data.yml'
 
   pull_request_target:
     types:
       - closed
     paths:
-      - 'building-blocks/**'
+      - 'azure-infrastrucutre/data/**'
 
   workflow_dispatch:
     inputs:
       landingZoneEnvironment:
-        description: 'Landing Zone Environment'
+        description: 'Infrastructure Environment'
         required: true
         default: 'test'
         type: choice
@@ -29,21 +29,24 @@ on:
 permissions:
   id-token: write
   contents: read
-  packages: write
 
 jobs:
   test:
     if: (github.event_name == 'workflow_dispatch' && github.event.inputs.landingZoneEnvironment == 'test') ||  
         github.ref != 'refs/heads/main'       
-    uses: ./.github/workflows/template-hello-world.yml
+    uses: ./.github/workflows/template-data.yml
     with:
       landingZoneEnvironment:  ${{ github.event.inputs.landingZoneEnvironment || 'test' }}
+      PRIVATE_RUNNERS_NAME: 'oases-intgr-test'
+      PUBLIC_RUNNERS_NAME: ${{ vars.RUNNER_IMAGE_VERSION }}
     secrets: inherit
 
   prod:
     if: (github.event_name == 'workflow_dispatch' && github.event.inputs.landingZoneEnvironment == 'prod') ||
         github.event.pull_request.merged == true    
-    uses: ./.github/workflows/template-hello-world.yml
+    uses: ./.github/workflows/template-data.yml
     with:
       landingZoneEnvironment: ${{ github.event.inputs.landingZoneEnvironment || 'prod' }}
+      PRIVATE_RUNNERS_NAME: 'oases-intgr-prod'
+      PUBLIC_RUNNERS_NAME: ${{ vars.RUNNER_IMAGE_VERSION }}
     secrets: inherit

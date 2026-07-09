@@ -1,0 +1,36 @@
+name: BigBang
+
+on:
+  workflow_dispatch:
+    inputs:
+      landingZoneEnvironment:
+        description: "Management Group Hierarchy"
+        required: true
+        default: "test"
+        type: choice
+        options:
+          - "test"
+          - "prod"
+
+permissions:
+  id-token: write
+  contents: read
+  
+jobs:
+  accessControl:
+    uses: ./.github/workflows/template-access-control.yml
+    with:
+      landingZoneEnvironment: ${{ github.event.inputs.landingZoneEnvironment || 'test' }}
+      PRIVATE_RUNNERS_NAME: 'oases-intgr-test'
+      PUBLIC_RUNNERS_NAME: ${{ vars.RUNNER_IMAGE_VERSION }}      
+    secrets: inherit
+
+  data:
+    needs:
+      - accessControl
+    uses: ./.github/workflows/template-data.yml
+    with:
+      landingZoneEnvironment: ${{ github.event.inputs.landingZoneEnvironment || 'test' }}
+      PRIVATE_RUNNERS_NAME: 'oases-intgr-prod'
+      PUBLIC_RUNNERS_NAME: ${{ vars.RUNNER_IMAGE_VERSION }}    
+    secrets: inherit

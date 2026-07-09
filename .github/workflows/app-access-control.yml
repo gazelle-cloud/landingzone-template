@@ -1,0 +1,52 @@
+name: app - access control
+
+on:
+  push:
+    branches-ignore:
+      - main
+    paths:
+        - 'azure-infrastrucutre/access-control/**'
+        - '.github/workflows/template-access-control.yml'
+        - '.github/workflows/app-access-control.yml'
+
+  pull_request_target:
+    types:
+      - closed
+    paths:
+      - 'azure-infrastrucutre/access-control/**'
+
+  workflow_dispatch:
+    inputs:
+      landingZoneEnvironment:
+        description: 'Infrastructure Environment'
+        required: true
+        default: 'test'
+        type: choice
+        options:
+          - 'test'
+          - 'prod'
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  test:
+    if: (github.event_name == 'workflow_dispatch' && github.event.inputs.landingZoneEnvironment == 'test') ||  
+        github.ref != 'refs/heads/main'       
+    uses: ./.github/workflows/template-access-control.yml
+    with:
+      landingZoneEnvironment:  ${{ github.event.inputs.landingZoneEnvironment || 'test' }}
+      PRIVATE_RUNNERS_NAME: 'oases-intgr-test'
+      PUBLIC_RUNNERS_NAME: ${{ vars.RUNNER_IMAGE_VERSION }}
+    secrets: inherit
+
+  prod:
+    if: (github.event_name == 'workflow_dispatch' && github.event.inputs.landingZoneEnvironment == 'prod') ||
+        github.event.pull_request.merged == true    
+    uses: ./.github/workflows/template-access-control.yml
+    with:
+      landingZoneEnvironment: ${{ github.event.inputs.landingZoneEnvironment || 'prod' }}
+      PRIVATE_RUNNERS_NAME: 'oases-intgr-prod'
+      PUBLIC_RUNNERS_NAME: ${{ vars.RUNNER_IMAGE_VERSION }}
+    secrets: inherit

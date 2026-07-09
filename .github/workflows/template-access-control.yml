@@ -1,0 +1,72 @@
+name: template - access control
+
+on:
+  workflow_call:
+    inputs:
+      landingZoneEnvironment:
+        required: true
+        type: string
+      PRIVATE_RUNNERS_NAME:
+        required: true
+        type: string
+      PUBLIC_RUNNERS_NAME:
+        required: true
+        type: string
+
+env:
+  GITHUB_ORGANIZATION_NAME: ${{ github.repository_owner }}
+  GITHUB_REPOSITORY_NAME: ${{ github.event.repository.name }}
+  ENVIRONMENT: ${{ inputs.landingZoneEnvironment }}
+jobs:
+  AccessControl:
+    runs-on: ${{ inputs.PUBLIC_RUNNERS_NAME }}
+    environment: ${{ inputs.landingZoneEnvironment }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Azure login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.SERVICECONNECTION_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID}}
+          allow-no-subscriptions: true
+
+      - name: get github token
+        id: github-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ vars.APP_GITHUB_AZUREPLATFORM_ID }}
+          private-key: ${{ secrets.APP_GITHUB_AZUREPLATFORM_KEY }}
+
+      - name: Azure 
+        env:
+          GITHUB_TOKEN: ${{ steps.github-token.outputs.token }}
+        shell: pwsh
+        run: |
+          . ./.github/utils/set-githubVariables.ps1
+
+          $deployment = az stack sub create `
+            --name 'access-control' `
+            --location ${{ vars.AZURE_DEFAULT_LOCATION }} `
+            --template-file './bicep/getting-started.bicep' `
+            --template-file './azure-infrastrucutre/access-control/main.bicep' `
+            --action-on-unmanage 'deleteAll' `
+            --deny-settings-mode 'None' `
+            --parameters './azure-infrastrucutre/access-control/accessControl.bicepparam' `
+                environment=${{ env.ENVIRONMENT }} `
+                applicationEngineersGroupId=${{ vars.APPLICATION_ENGINEERS_GROUP_ID }}
+
+          $dynamicVar = ($deployment | ConvertFrom-Json).outputs
+
+          Set-GitHubEnvironmentVariables $dynamicVar.GitHubEnvironmentVariables.Value.PSObject.Properties
+          Set-GitHubRepositoryVariables $dynamicVar.GitHubRepositoryVariables.Value.PSObject.Properties
+          Set-GitHubActionsVariables $dynamicVar.GitHubActionsVariables.Value.PSObject.Properties
+
+      # - name: read values from previous step
+      #   run: |
+      #     echo "value from bicep deployement: ${{ env.valueFromAzure}}"
+
+      # - name: read storage account  
+      #   run: |
+      #     az storage blob list --account-name ${{ env.storageName}} --auth-mode login --container-name 'mycontainer'
