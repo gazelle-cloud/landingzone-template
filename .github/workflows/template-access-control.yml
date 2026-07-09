@@ -25,10 +25,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: fetch JSON values
+        shell: pwsh
+        run: |
+          echo "appName=${{ vars.SERVICE_CONNECTION_CLIENT_ID }}"
+          echo "tenant=${{ vars.AZURE_TENANT_ID}}"
+
       - name: Azure login
         uses: azure/login@v3
         with:
-          client-id: ${{ vars.SERVICECONNECTION_CLIENT_ID }}
+          client-id: ${{ vars.SERVICE_CONNECTION_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID}}
           allow-no-subscriptions: true
 
