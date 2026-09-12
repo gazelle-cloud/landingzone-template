@@ -15,7 +15,7 @@ module customDefinition './modules/customRoleDefinitions.bicep' = [
     params: {
       roleName: item.roleName
       actions: item.actions
-      dataActions: item.actions
+      dataActions: item.dataActions
       environment: environment!
     }
   }

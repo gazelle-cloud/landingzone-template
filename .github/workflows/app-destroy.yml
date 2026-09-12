@@ -1,0 +1,52 @@
+name: Destroy
+
+on:
+  workflow_dispatch:
+    inputs:
+      landingZoneEnvironment:
+        description: 'Infrastructure Environment'
+        required: true
+        default: 'test'
+        type: choice
+        options:
+          - 'test'
+          - 'prod'
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  destroy:
+    runs-on: ${{ vars.RUNNER_IMAGE_VERSION }}
+    environment: ${{ github.event.inputs.landingZoneEnvironment }}
+    steps:
+      - name: Azure login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.SERVICE_CONNECTION_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: delete deployment stacks
+        shell: pwsh
+        run: |
+          Write-Output "=== REMOVE DEPLOYMENT STACKS ==="
+
+          $existingStacks = az stack sub list --query "[].name" -o tsv
+
+          function Remove-DeploymentStacks {
+            param([string[]]$Stacks)
+
+            $Stacks | Where-Object { $existingStacks -notcontains $_ } | ForEach-Object { Write-Output " - Skipping stack (not found): $_" }
+            $Stacks | Where-Object { $existingStacks -contains $_ } | ForEach-Object -Parallel {
+              Write-Output " - Deleting stack: $_"
+              az stack sub delete `
+                --name $_ `
+                --action-on-unmanage deleteAll `
+                --yes `
+                --only-show-errors
+            } -ThrottleLimit 5
+          }
+
+          Remove-DeploymentStacks @("data", "access-control")
